@@ -1,6 +1,8 @@
 # NBA Player Search
 
-Search by first or last name and compare players’ teams, positions, jersey numbers and colleges. **Open [index.html](index.html) locally** and try Curry, LeBron or Durant. The default demo uses three sample profiles from the 2024–25 season and runs without an API key.
+[Try the live demo](https://anas-al-munyah-demos.anas-aboud.chatgpt.site/nba/) · [Browser tests](https://github.com/Anas-Aboud/nba-player-search/actions/workflows/tests.yml)
+
+Search by first or last name and compare players’ teams, positions, jersey numbers and colleges. Try Curry, LeBron or Durant online or open [index.html](index.html) locally. The demo uses three sample profiles from the 2024–25 season and runs without an API key.
 
 ## My role
 
