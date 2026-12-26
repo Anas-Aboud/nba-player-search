@@ -1,5 +1,13 @@
-const API_URL =
-  window.APP_CONFIG?.API_URL?.trim() || "https://api.balldontlie.io/v1/players";
+const API_URL = "https://api.balldontlie.io/v1/players";
+const samples = [
+  { first_name: "LeBron", last_name: "James", position: "F", jersey_number: "23", college: null,
+    team: { full_name: "Los Angeles Lakers", abbreviation: "LAL", conference: "West" } },
+  { first_name: "Stephen", last_name: "Curry", position: "G", jersey_number: "30", college: "Davidson",
+    team: { full_name: "Golden State Warriors", abbreviation: "GSW", conference: "West" } },
+  { first_name: "Kevin", last_name: "Durant", position: "F", jersey_number: "35", college: "Texas",
+    team: { full_name: "Phoenix Suns", abbreviation: "PHX", conference: "West" } },
+];
+let searchId = 0;
 
 const nbaForm = document.getElementById("nba-form");
 const nameInput = document.getElementById("player-name");
@@ -8,19 +16,36 @@ const errorElement = document.getElementById("error-message");
 const statusElement = document.getElementById("status-message");
 const clearButton = document.getElementById("clear-btn");
 const quickPlayerButtons = document.querySelectorAll(".quick-player");
+const live = Boolean(window.configReady);
+if (!live) {
+  document.querySelector(".demo-label").textContent = "Course project · Offline demo";
+  document.querySelector(".live-dot").textContent = "Sample data";
+  document.querySelector(".intro").textContent = "Try James, Curry or Durant. This demo uses three sample profiles from the 2024–25 season.";
+}
 
 nbaForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  const current = ++searchId;
   clearFeedback();
 
   const query = nameInput.value.trim();
-  const apiKey = window.APP_CONFIG?.BALLDONTLIE_API_KEY?.trim();
 
   if (!query) {
     showError("Please enter a player name.");
     return;
   }
 
+  if (!live) {
+    const matches = samples.filter(p => `${p.first_name} ${p.last_name}`.toLowerCase().includes(query.toLowerCase()));
+    if (!matches.length) return showError("No sample players found. Try James, Curry or Durant.");
+    renderPlayers(matches);
+    statusElement.textContent = "Sample results · 2024–25 season";
+    return;
+  }
+
+  await window.configReady;
+  if (current !== searchId) return;
+  const apiKey = window.APP_CONFIG?.BALLDONTLIE_API_KEY?.trim();
   if (!apiKey || apiKey === "YOUR_API_KEY_HERE") {
     showError("API key is not configured. Follow the setup steps in README.md.");
     return;
@@ -38,6 +63,7 @@ nbaForm.addEventListener("submit", async (event) => {
     }
 
     const payload = await response.json();
+    if (current !== searchId) return;
     const players = Array.isArray(payload.data) ? payload.data : [];
 
     if (players.length === 0) {
@@ -48,12 +74,14 @@ nbaForm.addEventListener("submit", async (event) => {
     renderPlayers(players);
     statusElement.textContent = `${players.length} player${players.length === 1 ? "" : "s"} found.`;
   } catch (error) {
+    if (current !== searchId) return;
     console.error("Player search failed", error);
     showError("Failed to fetch player data. Please try again.");
   }
 });
 
 clearButton.addEventListener("click", () => {
+  searchId++;
   nameInput.value = "";
   clearFeedback();
   statusElement.textContent = "Enter a name above to begin.";

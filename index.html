@@ -6,8 +6,17 @@
     <meta name="description" content="Search NBA players and view player and team information.">
     <title>Courtside — NBA Player Search</title>
     <link rel="stylesheet" href="styles.css">
-    <script>window.APP_CONFIG = window.APP_CONFIG || {};</script>
-    <script src="config.js"></script>
+    <script>
+      // Only load local credentials when explicitly requesting the live demo.
+      if (new URLSearchParams(location.search).get("live") === "1") {
+        const config = document.createElement("script");
+        config.src = "./config.js";
+        window.configReady = new Promise(resolve => {
+          config.onload = config.onerror = () => resolve();
+        });
+        document.head.append(config);
+      }
+    </script>
     <script src="script.js" defer></script>
   </head>
   <body>

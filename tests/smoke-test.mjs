@@ -1,13 +1,11 @@
 import assert from "node:assert/strict";
 import { createReadStream, existsSync } from "node:fs";
-import { mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const projectRoot = normalize(join(dirname(fileURLToPath(import.meta.url)), ".."));
-const screenshotDirectory = join(projectRoot, "docs", "screenshots");
 const port = 4173;
 
 const mimeTypes = {
@@ -30,17 +28,17 @@ const server = createServer((request, response) => {
   createReadStream(filePath).pipe(response);
 });
 
-await mkdir(screenshotDirectory, { recursive: true });
 await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
 
 const browser = await chromium.launch({
   headless: true,
-  executablePath: chromium.executablePath(),
+  executablePath: process.env.CHROMIUM_PATH,
 });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-await context.addInitScript(() => {
-  window.APP_CONFIG = { BALLDONTLIE_API_KEY: "test-key" };
-});
+await context.route("**/config.js", route => route.fulfill({
+  contentType: "text/javascript",
+  body: 'window.APP_CONFIG = { BALLDONTLIE_API_KEY: "test-key" };',
+}));
 
 let responseMode = "success";
 await context.route("https://api.balldontlie.io/v1/players**", async (route) => {
@@ -69,14 +67,22 @@ await context.route("https://api.balldontlie.io/v1/players**", async (route) => 
 
 try {
   const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`http://127.0.0.1:${port}`);
+  await page.getByRole("button", { name: "Curry" }).click();
+  await page.getByRole("heading", { name: "Stephen Curry" }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole("button", { name: "Clear results" }).click();
+  assert.equal(await page.locator(".player-card").count(), 0);
+  console.log("PASS mobile sample search and clear");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`http://127.0.0.1:${port}/index.html?live=1`);
 
   await page.getByLabel("Player name").fill("LeBron");
   await page.getByRole("button", { name: "Search" }).click();
   await page.getByRole("heading", { name: "LeBron James" }).waitFor();
   assert.equal(await page.locator(".player-card").count(), 1);
   assert.match(await page.locator("#status-message").textContent(), /1 player found/);
-  await page.screenshot({ path: join(screenshotDirectory, "search-results.png"), fullPage: true });
   console.log("PASS successful search renders player data");
 
   responseMode = "empty";
