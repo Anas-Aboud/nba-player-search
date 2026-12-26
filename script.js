@@ -126,9 +126,9 @@ function renderPlayers(players) {
     const metadata = document.createElement("dl");
     metadata.className = "player-meta";
     [
-      ["Position", player.position || "—"],
-      ["Jersey", player.jersey_number ? `#${player.jersey_number}` : "—"],
-      ["Conference", team.conference || "—"],
+      ["Position", player.position || "N/A"],
+      ["Jersey", player.jersey_number ? `#${player.jersey_number}` : "N/A"],
+      ["Conference", team.conference || "N/A"],
       ["College", player.college || "Not available"],
     ].forEach(([label, value]) => {
       const wrapper = document.createElement("div");
